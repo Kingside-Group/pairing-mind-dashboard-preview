@@ -42,7 +42,8 @@ function svg(type, attrs) {
 const initials = name => name.split(/\s+/).map(part => part[0]).slice(0, 2).join("");
 function avatar(row) {
   const tone = Array.from(row.name).reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5;
-  const node = tag("span", "avatar tone-" + tone, initials(row.name));
+  const ring = row.rank <= 3 && row.cents > 0 ? " ring-" + row.rank : "";
+  const node = tag("span", "avatar tone-" + tone + ring, initials(row.name));
   node.setAttribute("aria-hidden", "true");
   return node;
 }
@@ -55,10 +56,12 @@ function countTo(id, value, format = n => Math.round(n).toLocaleString("en-US"))
   shown.set(id, value);
   if (from === undefined || from === value || reducedMotion.matches) { node.textContent = format(value); return; }
   const start = performance.now();
+  const wholeDollars = Number.isInteger(from) && Number.isInteger(value) && from % 100 === 0 && value % 100 === 0;
   const step = now => {
     const t = Math.min(1, (now - start) / 900);
     const eased = 1 - Math.pow(1 - t, 3);
-    node.textContent = format(from + (value - from) * eased);
+    const current = from + (value - from) * eased;
+    node.textContent = format(t === 1 ? value : wholeDollars ? Math.round(current / 100) * 100 : Math.round(current));
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -84,6 +87,8 @@ function renderStanding(board) {
   let moment = "";
   if (firstReferral) moment = "Your first referral is in.";
   else if (movedUp) moment = (previous.tied && current.rank === previous.rank ? "You broke the tie for " : "You moved into ") + ordinal(mine.rank) + ".";
+  update.classList.toggle("moment", Boolean(moment));
+  el("standing-rank").closest("article").classList.toggle("rank-pop", Boolean(moment));
   if (moment) update.textContent = moment;
   else if (!sameViewer || !lastStanding || seats !== previous.seats || tied !== previous.tied || current.rank !== previous.rank) {
     update.textContent = !seats ? "Share your link to get on the board." :
@@ -153,18 +158,45 @@ function renderKpis(board) {
   el("donut").setAttribute("aria-label", referred + " referred and " + (board.registrations - referred) + " direct registrations");
 }
 
-function renderPodium(rows) {
+let priorRows = null;
+function rankMoves(rows) {
+  const map = new Map();
+  if (!priorRows) return map;
+  rows.forEach((row, index) => {
+    const prevIndex = priorRows.findIndex(item => item.name === row.name);
+    if (prevIndex < 0) return;
+    const prev = priorRows[prevIndex];
+    let dir = 0, places = 0;
+    if (row.rank < prev.rank) { dir = 1; places = prev.rank - row.rank; }
+    else if (row.rank > prev.rank) { dir = -1; places = row.rank - prev.rank; }
+    else if (index < prevIndex && row.cents > prev.cents) dir = 1;
+    if (dir) map.set(row.name, { dir, places });
+  });
+  return map;
+}
+function deltaNode(move) {
+  const node = tag("span", "delta" + (move ? (move.dir > 0 ? " up" : " down") : ""));
+  if (!move) { node.setAttribute("aria-hidden", "true"); return node; }
+  node.textContent = (move.dir > 0 ? "▲" : "▼") + (move.places > 1 ? " " + move.places : "");
+  node.setAttribute("aria-label", move.dir > 0
+    ? (move.places ? "Up " + move.places : "Broke the tie")
+    : "Down " + move.places);
+  return node;
+}
+function renderPodium(rows, moves) {
   const list = el("podium");
   list.replaceChildren();
   el("field").textContent = plural(rows.length, "networker", "networkers") + " in the race";
   for (let place = 1; place <= 3; place++) {
     const row = rows.filter(r => r.cents > 0)[place - 1];
-    const item = tag("li", "p" + place + (row ? "" : " open"));
+    const move = row && moves.get(row.name);
+    const item = tag("li", "p" + place + (row ? "" : " open") + (move?.dir > 0 ? " podium-enter" : ""));
     const medal = tag("div", "medal");
     medal.append(tag("span", "medal-face", row ? initials(row.name) : "?"), tag("span", "medal-num", row ? String(row.rank) : String(place)));
     const who = tag("div", "who", row ? row.name : "Open spot");
     if (row?.yours) { who.textContent = ""; who.append(tag("em", "", "You")); }
     item.append(medal, who, tag("div", "amt", row ? money(row.cents) : "—"), tag("div", "seats", row ? plural(row.seats, "seat", "seats") : "First sale takes it"));
+    if (move) item.append(deltaNode(move));
     list.append(item);
   }
 }
@@ -175,7 +207,7 @@ function renderWeek(days, resized) {
   if (!resized) countTo("week-total", days.reduce((sum, day) => sum + day.cents, 0), money);
   const box = el("chart");
   lastDays = days;
-  const W = Math.max(240, Math.round(box.clientWidth)), H = Math.max(150, Math.round(box.clientHeight)), padL = 4, padR = 44, padT = 26, padB = 22;
+  const W = Math.max(240, Math.round(box.clientWidth)), H = Math.max(72, Math.round(box.clientHeight)), padL = 4, padR = 46, padT = 16, padB = 18;
   const max = Math.max(1, ...days.map(day => day.cents));
   const top = Math.ceil(max / 10000) * 10000 || 10000;
   const x = i => padL + i * (W - padL - padR) / Math.max(1, days.length - 1);
@@ -245,40 +277,47 @@ function renderFeed(board, standing) {
     feed.firstElementChild?.classList.add("new-sale");
     const yours = latest.name === mineName;
     el("flash-kicker").textContent = standing.firstReferral ? "First referral" : standing.movedUp ? "Rank change" : "New referral";
+    const latestSeats = latest.seats ? plural(latest.seats, "seat", "seats") : "Seats pending";
+    el("flash-name").textContent = latest.name;
     el("flash-amount").textContent = "+" + money(latest.cents);
-    el("flash-name").textContent = yours ? "You · " + latest.name : latest.name;
-    el("flash-note").textContent = yours ? standing.moment : "";
+    el("flash-note").textContent = yours ? standing.moment : latestSeats;
+    const portrait = el("flash-avatar");
+    portrait.replaceChildren(avatar(board.rows.find(row => row.name === latest.name) || latest));
     const flash = el("sale-flash");
     flash.hidden = false;
-    if (!reducedMotion.matches) {
-      flash.querySelector(".flash-card").animate([
-        { transform: "scale(.7)", opacity: 0 }, { transform: "scale(1.04)", opacity: 1, offset: .7 }, { transform: "scale(1)" }
-      ], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
-    }
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => {
       if (reducedMotion.matches) { flash.hidden = true; return; }
       flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).onfinish = () => { flash.hidden = true; };
-    }, 3200);
+    }, 4600);
   }
   latestSeenAt = latest?.at || 0;
 }
 
-function renderTable(board, standing) {
+function renderTable(board, moves) {
   const body = document.querySelector("tbody");
-  const from = body.querySelector(".mine")?.getBoundingClientRect().top;
+  const origins = new Map();
+  for (const tr of body.querySelectorAll("tr")) {
+    if (tr.dataset.name) origins.set(tr.dataset.name, tr.getBoundingClientRect().top);
+  }
   body.replaceChildren();
   const lead = Math.max(1, board.rows[0]?.cents ?? 1);
   for (const row of board.rows) {
     const tr = body.insertRow();
+    tr.dataset.name = row.name;
+    const move = moves.get(row.name);
+    if (move?.dir > 0) tr.classList.add("jumped-up");
+    if (move?.dir < 0) tr.classList.add("jumped-down");
     const tied = board.rows.some(other => other !== row && other.rank === row.rank && row.cents > 0);
     const rank = tag("span", "rank-num" + (row.rank <= 3 && row.cents > 0 ? " m" + row.rank : ""), String(row.rank));
-    tr.insertCell().append(rank);
+    const rankCell = tr.insertCell();
+    rankCell.className = "rank-cell";
+    rankCell.append(deltaNode(move), rank);
     const name = document.createElement("th");
     name.scope = "row";
     const identity = tag("div", "identity");
     identity.append(avatar(row), tag("b", "", row.name));
-    if (row.yours) { tr.className = "mine"; identity.append(tag("span", "you-tag", "You")); }
+    if (row.yours) { tr.classList.add("mine"); identity.append(tag("span", "you-tag", "You")); }
     if (tied) identity.append(tag("span", "tie-tag", "Tied"));
     name.append(identity);
     tr.append(name);
@@ -287,31 +326,42 @@ function renderTable(board, standing) {
     const share = tag("div", "share");
     const fill = tag("i");
     const pct = Math.round(100 * row.cents / lead);
-    share.append(fill, tag("span", "", pct + "%"));
-    share.setAttribute("aria-label", row.name + ": " + pct + "% of the leader's revenue");
-    relative.append(share);
+    const wrap = tag("div", "share-wrap");
+    wrap.append(share, tag("span", "share-pct", pct + "%"));
+    share.append(fill);
+    wrap.setAttribute("aria-label", row.name + ": " + pct + "% of the leader's revenue");
+    relative.append(wrap);
     requestAnimationFrame(() => { fill.style.width = pct + "%"; });
     tr.insertCell().textContent = row.seats;
     tr.insertCell().textContent = money(row.cents);
   }
-  if (standing.movedUp && from !== undefined && !reducedMotion.matches) {
-    const row = body.querySelector(".mine");
-    if (row) row.animate([
-      { transform: "translateY(" + (from - row.getBoundingClientRect().top) + "px)" },
-      { transform: "translateY(0)" }
-    ], { duration: 600, easing: "cubic-bezier(.2,.8,.2,1)" });
+  if (origins.size && !reducedMotion.matches) {
+    requestAnimationFrame(() => {
+      for (const tr of body.querySelectorAll("tr")) {
+        const prevTop = origins.get(tr.dataset.name);
+        if (prevTop === undefined) continue;
+        const dy = prevTop - tr.getBoundingClientRect().top;
+        if (Math.abs(dy) < 1) continue;
+        tr.animate([
+          { transform: "translateY(" + dy + "px)" },
+          { transform: "translateY(0)" }
+        ], { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)" });
+      }
+    });
   }
   el("empty").hidden = board.rows.length > 0;
 }
 
 function render(board) {
   const standing = renderStanding(board);
+  const moves = rankMoves(board.rows);
   renderRace(board.rows);
   renderKpis(board);
-  renderPodium(board.rows);
+  renderPodium(board.rows, moves);
   renderWeek(board.days);
   renderFeed(board, standing);
-  renderTable(board, standing);
+  renderTable(board, moves);
+  priorRows = board.rows.map(row => ({ name: row.name, rank: row.rank, cents: row.cents }));
   el("pending").hidden = !board.pendingSeats;
   if (board.folder && /^[\w-]{10,128}$/.test(board.folder)) {
     el("folder-link").href = "https://drive.google.com/drive/folders/" + board.folder;
