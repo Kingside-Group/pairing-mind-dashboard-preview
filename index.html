@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="sample-dashboard" content="true"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"><script src="./demo.js" defer></script><title>January team dashboard · Pairing Mind</title>
+<link rel="stylesheet" href="./scoreboard.css"><script src="./scoreboard.js" defer></script>
+<link rel="stylesheet" href="./preview-fonts.css"><script src="./preview-fonts.js" defer></script></head>
+<body data-preview-layout="cobalt">
+<header><div class="mast"><div class="brand"><img src="./networker-logo.svg" alt="Pairing Mind" width="200"><span>Networker dashboard</span></div><div class="tools"><a id="referral-account" href="#" hidden>Referral account</a><span id="source" role="status">Loading…</span><button type="button" id="fullscreen" aria-label="Toggle TV mode" aria-pressed="false">⛶ <span>TV mode</span></button></div></div></header>
+<main>
+    <div class="preview-controls">
+    <label class="font-preview" hidden>Preview layout
+      <select id="preview-layout">
+        <option value="cobalt">Cobalt hero</option>
+        <option value="swiss">Swiss grid</option>
+        <option value="current">Compact board</option>
+      </select>
+    </label>
+    <label class="font-preview" hidden>Preview typeface
+      <select id="preview-font">
+        <option value="geist">Geist · default</option>
+        <option value="current">Source Sans 3</option>
+        <option value="public-sans">Public Sans</option>
+        <option value="authentic">Authentic Sans</option>
+        <option value="editorial">Newsreader headings + Geist</option>
+        <option value="brand">Plus Jakarta Sans headings + Source Sans 3</option>
+      </select>
+    </label>
+    </div>
+<div class="event"><div><h1>January AI Sprint</h1><p>January 5, 7 &amp; 12, 2027 <span>·</span> Live online</p></div><nav aria-label="January dashboard"><a href="#standings" id="board-tab">Leaderboard</a><a href="#assets" id="assets-tab">Sales &amp; marketing assets</a></nav></div>
+<div id="access" hidden><p id="error" role="status"></p><a id="signin" href="#">Sign in or create an account</a><button id="retry" hidden>Try again</button></div>
+<div id="sale-flash" role="status" hidden></div>
+<div id="workspace" hidden>
+<section id="standings" aria-label="January standings">
+<div id="announcement" class="ticker"><b>Latest referral</b><span id="headline">Waiting for the first sale</span><button id="simulate" type="button" hidden>＋ Simulate sale</button></div>
+<section class="your-standing" aria-labelledby="standing-title">
+  <div class="standing-rank"><span>Your rank</span><strong id="standing-rank">—</strong></div>
+  <div class="standing-content">
+    <h2 id="standing-title">Your January referrals</h2>
+    <p id="standing-update" role="status"></p>
+    <p class="standing-goal" id="standing-goal"></p>
+    <progress id="standing-progress" aria-label="Your confirmed seats toward your next milestone"></progress>
+    <p id="team-goal" hidden></p>
+  </div>
+  <div class="standing-actions">
+    <button type="button" id="copy-referral">Copy my referral link</button>
+    <a id="commissions" href="#">View my commissions</a>
+    <span id="referral-feedback" role="status"></span>
+    <input id="referral-copy-fallback" aria-label="Referral link to copy" readonly hidden>
+  </div>
+</section>
+<div class="metrics">
+<article class="metric revenue"><h2>Team referral revenue</h2><strong id="revenue"></strong><div id="seller-count"></div></article>
+<article class="metric registrations"><h2>Total registrations</h2><strong id="registrations"></strong><div class="split"><meter id="mix" aria-label="Referred share of registrations" min="0" max="100" value="0"></meter><div id="mix-label"></div></div></article>
+<article class="metric week"><div><h2>7-day referral revenue</h2><strong id="week-total"></strong><small>Last 7 days · CT</small></div><div class="chart" id="chart" aria-label="Daily referral revenue over the last seven days"></div></article>
+</div>
+<p id="pending" hidden>Team seat counts are updating. Confirmed seats are shown.</p>
+<div class="board-grid">
+<section class="panel rankings" aria-labelledby="leaders"><div class="panel-head"><h2 id="leaders">Revenue leaderboard</h2><span id="field"></span></div>
+<table><thead><tr><th scope="col">Rank</th><th scope="col">Networker</th><th scope="col" class="relative">Relative to leader</th><th scope="col">Seats</th><th scope="col">Revenue</th></tr></thead><tbody></tbody></table><p id="empty" hidden>Standings open with the first networker.</p>
+</section>
+<div class="side">
+<section class="match" aria-labelledby="match-title"><div class="panel-head"><h2 id="match-title">Your closest race</h2><span id="match-rank"></span></div><div id="match-pair"></div><p id="personal"></p></section>
+<section class="panel feed" aria-labelledby="activity-title"><div class="panel-head"><h2 id="activity-title">Sales feed</h2><span>Latest first</span></div><ol id="feed"></ol><p id="feed-empty" hidden>New referred sales will appear here.</p></section>
+</div></div>
+</section>
+<section id="assets" aria-labelledby="asset-title" hidden>
+<h2 id="asset-title">Sales &amp; marketing assets</h2>
+<div class="resources"><article><img class="promo" src="./january-event-card.png" alt="January AI Sprint event graphic"><div class="card-body"><h3>January event graphic</h3><p>Share the event dates alongside your referral link.</p><a class="action" href="./january-event-card.png" download="Pairing-Mind-January-AI-Sprint.png">Download graphic ↓</a></div></article>
+<article class="invite"><h3>Event invitation</h3><blockquote id="invitation">Want to build an AI assistant for a task you do every week? Join Pairing Mind’s January AI Sprint on January 5, 7 and 12. Choose noon or 7:30 p.m. Central. A $99 ticket covers all three live classes and six months of replays. I can earn a commission if you register through my link.</blockquote><button class="action" id="copy">Copy invitation and link</button><textarea id="manual" aria-label="Invitation to copy" readonly hidden></textarea><span id="copied" role="status"></span></article></div>
+<div id="drive" hidden><div class="subhead"><h3>Shared files</h3><a id="folder-link" target="_blank" rel="noopener noreferrer">Open in Drive ↗</a></div><iframe title="January sales and marketing files" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+</section></div></main>
+</body></html>
