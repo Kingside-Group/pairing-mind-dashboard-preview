@@ -7,11 +7,15 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="./networker-logo.svg" alt="Pairing Mind" width="140"><span class="event-name">January AI Sprint</span><span class="event-dates">Jan 5, 7 &amp; 12 · Live online</span></div>
-  <nav aria-label="January dashboard"><a href="#standings" id="board-tab">Leaderboard</a><a href="#assets" id="assets-tab">Sales &amp; marketing assets</a></nav>
+  <div class="brand"><img src="./networker-logo.svg" alt="Pairing Mind" width="140"></div>
+  <div class="event-title">
+    <h1>January AI Sprint</h1>
+    <p class="event-dates">Jan 5, 7 &amp; 12 · Live online</p>
+  </div>
   <div class="tools">
+    <nav aria-label="January dashboard"><a href="#standings" id="board-tab">Leaderboard</a><a href="#assets" id="assets-tab">Sales &amp; marketing assets</a></nav>
     <span id="source" role="status">Loading…</span>
-    <button type="button" id="simulate" hidden>＋ Simulate sale</button>
+    <button type="button" id="simulate" class="primary" hidden>＋ Simulate sale</button>
     <button type="button" id="reset" hidden>Reset</button>
     <a id="referral-account" href="#" hidden>Referral account</a>
     <button type="button" id="fullscreen" aria-label="Toggle TV mode" aria-pressed="false">⛶ <span>TV mode</span></button>
@@ -31,7 +35,7 @@
         <p class="you-race" id="personal"></p>
       </div>
     </div>
-    <div class="you-goal"><div class="bar"><i id="standing-bar"></i></div><span id="standing-goal"></span></div>
+    <div class="you-goal"><div class="bar" role="presentation"><i id="standing-bar"></i></div><span id="standing-goal"></span></div>
     <div class="you-actions"><button type="button" id="copy-referral">Copy my referral link</button><a id="commissions" href="#">My commissions</a></div>
     <span id="referral-feedback" role="status"></span>
     <input id="referral-copy-fallback" aria-label="Referral link to copy" readonly hidden>
@@ -39,40 +43,47 @@
 
   <article class="tile kpi" aria-labelledby="rev-title">
     <div class="tile-head"><h2 id="rev-title">Team referral revenue</h2><span class="period">Event to date</span></div>
-    <div class="split-bar" id="rev-split" aria-hidden="true"></div>
     <strong class="big" id="revenue">$0</strong>
     <p class="sub" id="seller-count"></p>
+    <div class="split-bar" id="rev-split" role="img" aria-label="Revenue split by networker"></div>
   </article>
 
   <article class="tile kpi gauge-tile" aria-labelledby="goal-title">
     <div class="tile-head"><h2 id="goal-title">Weekly seat goal</h2><span class="period">Mon–Sun · CT</span></div>
     <div class="gauge" id="gauge" role="img">
-      <svg viewBox="0 0 200 128" aria-hidden="true">
+      <svg viewBox="0 0 200 120" aria-hidden="true">
         <defs><linearGradient id="arc" x1="0" x2="1"><stop offset="0" stop-color="#2161db"/><stop offset="1" stop-color="#94c9ff"/></linearGradient></defs>
-        <path class="track" d="M22 112 A78 78 0 1 1 178 112" pathLength="100"/>
-        <path class="value" id="gauge-arc" d="M22 112 A78 78 0 1 1 178 112" pathLength="100"/>
+        <path class="track" d="M18 104 A82 82 0 1 1 182 104" pathLength="100"/>
+        <path class="value" id="gauge-arc" d="M18 104 A82 82 0 1 1 182 104" pathLength="100"/>
       </svg>
-      <div class="gauge-read"><strong id="gauge-seats">0</strong><span id="gauge-goal">of 0</span></div>
-      <span class="pct" id="gauge-pct">0%</span>
+      <div class="gauge-read"><strong id="gauge-seats">0</strong><span id="gauge-goal">of 0</span><span class="pct" id="gauge-pct">0%</span></div>
     </div>
   </article>
 
   <article class="tile kpi" aria-labelledby="reg-title">
     <div class="tile-head"><h2 id="reg-title">Total registrations</h2><span class="period">Both class times</span></div>
     <div class="donut-row">
-      <div class="donut" id="donut"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="ring-track" cx="21" cy="21" r="16"/><circle class="ring-ref" id="donut-ref" cx="21" cy="21" r="16" pathLength="100"/></svg><strong id="registrations">0</strong></div>
+      <div class="donut" id="donut"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="ring-track" cx="21" cy="21" r="15.2"/><circle class="ring-ref" id="donut-ref" cx="21" cy="21" r="15.2" pathLength="100"/></svg><strong id="registrations">0</strong></div>
       <ul class="legend"><li><i class="ref"></i><span>Referred</span><b id="reg-referred">0</b></li><li><i class="dir"></i><span>Direct</span><b id="reg-direct">0</b></li></ul>
     </div>
   </article>
 
-  <article class="tile podium-tile" aria-labelledby="podium-title">
-    <div class="tile-head"><h2 id="podium-title">Top networkers</h2><span class="period" id="field"></span></div>
-    <ol class="podium" id="podium"></ol>
-  </article>
-
-  <article class="tile chart-tile" aria-labelledby="week-title">
-    <div class="tile-head"><h2 id="week-title">Referral revenue per day</h2><span class="period">Last 7 days · CT</span><strong class="head-num" id="week-total"></strong></div>
-    <div class="area" id="chart" role="img"></div>
+  <article class="tile race-tile" aria-labelledby="leaders">
+    <div class="tile-head">
+      <h2 id="leaders">Revenue leaderboard</h2>
+      <span class="period">Ranked by referred revenue · ties share a rank</span>
+      <span class="race-count" id="field"></span>
+    </div>
+    <h3 id="podium-title" class="sr">Top networkers</h3>
+    <ol class="podium" id="podium" aria-labelledby="podium-title"></ol>
+    <div class="race-scroll">
+      <table aria-labelledby="leaders">
+        <thead><tr><th scope="col"><span class="sr">Change and rank</span>#</th><th scope="col">Networker</th><th scope="col" class="relative">Share of leader</th><th scope="col">Seats</th><th scope="col">Revenue</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="empty" class="empty" hidden>Standings open with the first networker.</p>
+      <p id="pending" class="empty" hidden>Team seat counts are updating. Confirmed seats are shown.</p>
+    </div>
   </article>
 
   <article class="tile feed-tile" aria-labelledby="activity-title">
@@ -81,11 +92,9 @@
     <p id="feed-empty" class="empty" hidden>New referred sales will appear here.</p>
   </article>
 
-  <article class="tile table-tile" aria-labelledby="leaders">
-    <div class="tile-head"><h2 id="leaders">Revenue leaderboard</h2><span class="period">Ranked by referred revenue · ties share a rank</span></div>
-    <table><thead><tr><th scope="col">#</th><th scope="col">Networker</th><th scope="col" class="relative">Share of leader</th><th scope="col">Seats</th><th scope="col">Revenue</th></tr></thead><tbody></tbody></table>
-    <p id="empty" class="empty" hidden>Standings open with the first networker.</p>
-    <p id="pending" class="empty" hidden>Team seat counts are updating. Confirmed seats are shown.</p>
+  <article class="tile chart-tile" aria-labelledby="week-title">
+    <div class="tile-head"><h2 id="week-title">Referral revenue per day</h2><span class="period">Last 7 days · CT</span><strong class="head-num" id="week-total"></strong></div>
+    <div class="area" id="chart" role="img"></div>
   </article>
 </section>
 
@@ -97,5 +106,15 @@
 </section>
 </div>
 </main>
-<div id="sale-flash" role="status" aria-live="assertive" hidden><div class="flash-card"><span class="flash-kicker" id="flash-kicker">New referral</span><strong id="flash-amount"></strong><span class="flash-name" id="flash-name"></span><span class="flash-note" id="flash-note"></span></div></div>
+<div id="sale-flash" role="status" aria-live="assertive" aria-atomic="true" hidden>
+  <div class="flash-card">
+    <div class="rays" aria-hidden="true"></div>
+    <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="flash-avatar"></div>
+    <span class="flash-kicker" id="flash-kicker">New referral</span>
+    <strong id="flash-name"></strong>
+    <span class="flash-amount" id="flash-amount"></span>
+    <span class="flash-note" id="flash-note"></span>
+  </div>
+</div>
 </body></html>
