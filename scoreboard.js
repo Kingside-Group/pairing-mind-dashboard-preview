@@ -207,7 +207,10 @@ function renderWeek(days, resized) {
   if (!resized) countTo("week-total", days.reduce((sum, day) => sum + day.cents, 0), money);
   const box = el("chart");
   lastDays = days;
-  const W = Math.max(240, Math.round(box.clientWidth)), H = Math.max(72, Math.round(box.clientHeight)), padL = 4, padR = 46, padT = 16, padB = 18;
+  const W = Math.max(280, Math.round(box.clientWidth));
+  const H = Math.max(96, Math.round(box.clientHeight));
+  // Y-axis labels sit in the left gutter. The today callout stays on the last point, clear of that scale.
+  const padL = 64, padR = 12, padT = 22, padB = 20;
   const max = Math.max(1, ...days.map(day => day.cents));
   const top = Math.ceil(max / 10000) * 10000 || 10000;
   const x = i => padL + i * (W - padL - padR) / Math.max(1, days.length - 1);
@@ -219,9 +222,10 @@ function renderWeek(days, resized) {
   defs.append(grad);
   graph.append(defs);
   for (const f of [0, .5, 1]) {
-    graph.append(svg("line", { class: "grid", x1: padL, x2: W - padR, y1: y(top * f), y2: y(top * f) }));
-    const label = svg("text", { class: "axis", x: W - padR + 6, y: y(top * f) + 4 });
-    label.textContent = "$" + Math.round(top * f / 100);
+    const yy = y(top * f);
+    graph.append(svg("line", { class: "grid", x1: padL, x2: W - padR, y1: yy, y2: yy }));
+    const label = svg("text", { class: "axis", x: padL - 10, y: yy, "text-anchor": "end", "dominant-baseline": "middle" });
+    label.textContent = money(Math.round(top * f));
     graph.append(label);
   }
   // Smooth curve through the daily points.
@@ -235,13 +239,14 @@ function renderWeek(days, resized) {
   const line = svg("path", { class: "line", d, "vector-effect": "non-scaling-stroke" });
   graph.append(line);
   days.forEach((day, i) => {
-    const label = svg("text", { class: "axis", x: x(i), y: H - 4, "text-anchor": i === 0 ? "start" : "middle" });
+    const anchor = i === 0 ? "start" : i === days.length - 1 ? "end" : "middle";
+    const label = svg("text", { class: "axis", x: x(i), y: H - 5, "text-anchor": anchor });
     label.textContent = new Date(day.day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
     graph.append(label);
   });
   const [lx, ly] = pts.at(-1);
-  graph.append(svg("circle", { class: "today", cx: lx, cy: ly, r: 6 }));
-  const today = svg("text", { class: "today-label", x: lx, y: Math.max(14, ly - 14), "text-anchor": "end" });
+  graph.append(svg("circle", { class: "today", cx: lx, cy: ly, r: 5 }));
+  const today = svg("text", { class: "today-label", x: lx, y: Math.max(13, ly - 14), "text-anchor": "end" });
   today.textContent = "Today " + money(days.at(-1).cents);
   graph.append(today);
   box.replaceChildren(graph);
@@ -332,8 +337,12 @@ function renderTable(board, moves) {
     wrap.setAttribute("aria-label", row.name + ": " + pct + "% of the leader's revenue");
     relative.append(wrap);
     requestAnimationFrame(() => { fill.style.width = pct + "%"; });
-    tr.insertCell().textContent = row.seats;
-    tr.insertCell().textContent = money(row.cents);
+    const seats = tr.insertCell();
+    seats.className = "num";
+    seats.textContent = row.seats;
+    const revenue = tr.insertCell();
+    revenue.className = "num revenue";
+    revenue.textContent = money(row.cents);
   }
   if (origins.size && !reducedMotion.matches) {
     requestAnimationFrame(() => {
